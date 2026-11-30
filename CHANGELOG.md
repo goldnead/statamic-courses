@@ -1,10 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.8.4 — 2026-11-30
 
 ### Fixed
 
 - Failures in the payments and assessments bridges no longer pass quietly: a plan lookup that fails while a subscription starts (its trial end is then unknown, and `after_trial` drip treats that as open) and an unreadable payment list on a failed cycle are logged as errors, and the course-level error logs now carry the exception with its stack trace instead of only its message. No behaviour change, no migration, no new config key.
+- A team access check that throws is logged as a warning (course, product, exception class, message) before the member is treated as having no access. The access still fails closed. The warning is written at most once per product, exception class and minute, so an outage does not write one line per seat and page view.
+- When no `CourseAccess` is bound and statamic-entitlements is not installed, every course is closed as before, and this is now logged once per process as a warning.
+- A private download that cannot be signed is logged (resource, exception class, message) and left out of the lesson, as before.
+- A webhook payload that goes out without a member name, course title or brand handle, because that lookup failed, logs the exception class. The address or course still goes out.
+- Webhook Manager dispatch warnings carry the handle, event class, brand id and exception class as log context. The message text is unchanged.
+- An assessment result for a locked lesson is logged at info level and not applied, as before.
+
+### Upgrading
+
+- No migration, no new config key, Control Panel bundle unchanged. Only log output changes.
 
 ## 0.8.3 — 2026-11-16
 
