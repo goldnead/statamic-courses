@@ -18,6 +18,9 @@ abstract class TestCase extends AddonTestCase
 
     protected string $addonServiceProvider = ServiceProvider::class;
 
+    /** Where this test's roles.yaml and groups.yaml go; removed again in tearDown. */
+    private ?string $usersDirectory = null;
+
     /** @var list<callable> Nav::extend() callbacks bootAddon() registered. */
     protected array $navCallbacks = [];
 
@@ -97,6 +100,15 @@ abstract class TestCase extends AddonTestCase
         // Testbench app in vendor/, where they outlive the run and a later
         // install finds "exists, kept". A directory of their own, wiped per test.
         $app['config']->set('statamic.system.blueprints_path', static::blueprintsPath());
+
+        // Roles and groups live in YAML files. By default those are the files
+        // in the Testbench skeleton under vendor/, which every run adds to and
+        // nothing removes. Statamic builds one stache index per role, so the
+        // suite got slower with every run. A directory of its own per test
+        // keeps it at the speed of its first run.
+        $this->usersDirectory = sys_get_temp_dir().'/courses-tests-'.getmypid().'-'.uniqid();
+        $app['config']->set('statamic.users.repositories.file.paths.roles', $this->usersDirectory.'/roles.yaml');
+        $app['config']->set('statamic.users.repositories.file.paths.groups', $this->usersDirectory.'/groups.yaml');
         $app['files']->deleteDirectory(static::blueprintsPath());
 
         $app['config']->set('database.default', 'testing');
@@ -155,6 +167,10 @@ abstract class TestCase extends AddonTestCase
     protected function tearDown(): void
     {
         $this->app['files']->deleteDirectory(static::blueprintsPath());
+
+        if ($this->usersDirectory !== null) {
+            $this->app['files']->deleteDirectory($this->usersDirectory);
+        }
 
         parent::tearDown();
     }
